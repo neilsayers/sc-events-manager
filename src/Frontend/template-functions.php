@@ -132,7 +132,8 @@ if (! function_exists('scem_render_venue_map')) {
             '<div id="%1$s" class="scem-venue-map" style="height:%2$dpx;" data-config="%3$s"></div>',
             \esc_attr($id),
             $height,
-            \esc_attr((string) \wp_json_encode($config))
+            // Double-encode on purpose: esc_attr() leaves an existing &quot; alone, which breaks the JSON in the browser.
+            \htmlspecialchars((string) \wp_json_encode($config), ENT_QUOTES, 'UTF-8', true)
         );
     }
 }
