@@ -46,7 +46,7 @@ final class EventsRestController implements Hookable
                 'range' => [
                     'type' => 'string',
                     'default' => 'future',
-                    'enum' => ['future', 'past', 'month', 'week'],
+                    'enum' => ['future', 'current', 'past', 'month', 'week'],
                     'description' => 'Which window of dates to search.',
                 ],
                 'month' => [

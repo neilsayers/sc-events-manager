@@ -34,7 +34,9 @@ final class DocumentationPage implements Hookable
      */
     private const SHARED_ATTRIBUTES = [
         'type' => 'Comma-separated event type post_type keys, e.g. "gig,show". Empty (the default) means every configured type.',
-        'range' => '"future" (default), "past", "month", or "week".',
+        'range' => '"future" (default: not started yet), "current" (happening today), "past" (finished), "month", or "week". A multi-day event is only ever one of future, current or past.',
+        'show_current' => 'range="future" only — the shortcode adds a current events section after the list when something is happening. "false" to turn off. Default "true".',
+        'current_heading' => 'Heading above the current events section. Default "Current events"; "" for none.',
         'month' => 'range="month" only — a specific month as "YYYY-MM" (e.g. "2026-12"). Empty (the default) means the current calendar month.',
         'limit' => 'Maximum occurrences to return. Default 10; 0 means no limit.',
         'venue' => 'A Venue post ID to filter by. Default: none.',

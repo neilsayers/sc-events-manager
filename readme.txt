@@ -4,7 +4,7 @@ Tags: events, calendar
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 1.14.2
+Stable tag: 1.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,7 +60,7 @@ page load already used.
 
 The same recurrence-aware query also powers two front-end pieces. [sc_events] is a listing shortcode (also callable
 directly from a theme template via scem_events_listing()/scem_the_events_listing()) merging every configured event
-type by default — narrow it with type="gig,show" (comma-separated). Other attributes: range="future|past|month|week"
+type by default — narrow it with type="gig,show" (comma-separated). Other attributes: range="future|current|past|month|week"
 (default future), limit="10", venue="123" (a saved venue's post ID), taxonomy="genre" term="jazz", and
 show_cancelled="true" (cancelled events are hidden by default). Which details appear on each listed event — featured
 image, date/time, venue, price, status, event type, excerpt, ticket link — is controlled from Events Manager →
@@ -79,6 +79,11 @@ exactly what's on disk. Patch (1.1.x) covers bug fixes and small tweaks; minor (
 major is reserved for a genuinely breaking rewrite.
 
 == Changelog ==
+
+= 1.15.0 =
+* Added a "Current events" section: [sc_events] upcoming listings now show events in progress under their own heading, only when there are any. Use range="current" to place it yourself (with show_current="false" on the upcoming list).
+* Changed: "future" now means not started yet and "past" means finished, so a multi-day event is no longer split between the two. Applies to the shortcode, template functions and REST API.
+* Added event_start_date and event_end_date to the occurrence data.
 
 = 1.14.2 =
 * Fixed: the venue map config attribute is now encoded safely when the venue name or address contains an HTML entity.

@@ -79,7 +79,7 @@ final class OccurrenceCard
         try {
             $start = new \DateTimeImmutable($occurrence['date']);
             $end = new \DateTimeImmutable($occurrence['end_date'] ?? $occurrence['date']);
-            $today = new \DateTimeImmutable('today');
+            $today = new \DateTimeImmutable(\current_datetime()->format('Y-m-d'));
             $tomorrow = $today->modify('+1 day');
             $weekStart = $today->modify('monday this week');
             $weekEnd = $today->modify('sunday this week');
@@ -91,6 +91,8 @@ final class OccurrenceCard
                 $modifiers[] = 'past';
             } elseif ($start > $today) {
                 $modifiers[] = 'future';
+            } else {
+                $modifiers[] = 'current';
             }
 
             if ($overlaps($today, $today)) {

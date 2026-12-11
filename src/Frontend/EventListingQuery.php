@@ -27,7 +27,11 @@ final class EventListingQuery
      */
     public function run(array $atts): array
     {
-        [$rangeStart, $rangeEnd, $descending] = $this->resolveRange((string) $atts['range'], (string) ($atts['month'] ?? ''));
+        $range = (string) $atts['range'];
+        // The site's own date, not the server's (WordPress runs PHP in UTC).
+        $today = new \DateTimeImmutable(\current_datetime()->format('Y-m-d'));
+
+        [$rangeStart, $rangeEnd, $descending] = $this->resolveRange($range, $today, (string) ($atts['month'] ?? ''));
 
         $postTypes = $atts['type'] !== ''
             ? \array_filter(\array_map('trim', \explode(',', (string) $atts['type'])))
@@ -42,7 +46,15 @@ final class EventListingQuery
             'include_cancelled' => \filter_var($atts['show_cancelled'], \FILTER_VALIDATE_BOOLEAN),
         ]);
 
-        if (\filter_var($atts['combine_multidate_events'] ?? false, \FILTER_VALIDATE_BOOLEAN)) {
+        $occurrences = $this->filterByEventSpan($occurrences, $range, $today->format('Y-m-d'));
+
+        if ($range === 'current') {
+            $occurrences = \array_map([$this, 'showWholeSpan'], $occurrences);
+            \usort(
+                $occurrences,
+                static fn (array $a, array $b): int => [$a['date'], $a['start_time']] <=> [$b['date'], $b['start_time']]
+            );
+        } elseif (\filter_var($atts['combine_multidate_events'] ?? false, \FILTER_VALIDATE_BOOLEAN)) {
             $occurrences = $this->combineMultidateEvents($occurrences);
         }
 
@@ -57,6 +69,45 @@ final class EventListingQuery
         }
 
         return $occurrences;
+    }
+
+    /**
+     * "past", "current" and "future" describe the event as a whole: a
+     * multi-day event that has started but not finished is current only,
+     * so its elapsed days aren't listed as past, nor its remaining days
+     * as future.
+     *
+     * @param array<int, array<string, mixed>> $occurrences
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterByEventSpan(array $occurrences, string $range, string $today): array
+    {
+        if ($range === 'past') {
+            $keep = static fn (array $o): bool => $o['event_end_date'] < $today;
+        } elseif ($range === 'future') {
+            $keep = static fn (array $o): bool => $o['event_start_date'] > $today;
+        } else {
+            return $occurrences;
+        }
+
+        return \array_values(\array_filter($occurrences, $keep));
+    }
+
+    /**
+     * Stamps a current multi-day event with its full date range (it was
+     * queried for today only).
+     *
+     * @param array<string, mixed> $occurrence
+     * @return array<string, mixed>
+     */
+    private function showWholeSpan(array $occurrence): array
+    {
+        if ($occurrence['event_end_date'] > $occurrence['event_start_date']) {
+            $occurrence['date'] = $occurrence['event_start_date'];
+            $occurrence['end_date'] = $occurrence['event_end_date'];
+        }
+
+        return $occurrence;
     }
 
     /**
@@ -107,10 +158,8 @@ final class EventListingQuery
     /**
      * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: bool} [start, end, descending]
      */
-    private function resolveRange(string $range, string $month = ''): array
+    private function resolveRange(string $range, \DateTimeImmutable $today, string $month = ''): array
     {
-        $today = new \DateTimeImmutable('today');
-
         return match ($range) {
             'past' => [$today->modify('-'.self::WINDOW_MONTHS.' months'), $today->modify('-1 day'), true],
             // month defaults to the current calendar month, same as
@@ -121,7 +170,8 @@ final class EventListingQuery
             // caller bug, not a reason to break the listing.
             'month' => $this->resolveMonth($month, $today),
             'week' => [$today->modify('monday this week'), $today->modify('sunday this week'), false],
-            default => [$today, $today->modify('+'.self::WINDOW_MONTHS.' months'), false], // 'future'
+            'current' => [$today, $today, false],
+            default => [$today->modify('+1 day'), $today->modify('+'.self::WINDOW_MONTHS.' months'), false], // 'future'
         };
     }
 
